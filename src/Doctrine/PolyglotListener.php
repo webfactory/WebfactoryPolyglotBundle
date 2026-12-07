@@ -137,10 +137,11 @@ final class PolyglotListener
 
         $metadataFactory = $em->getMetadataFactory();
         $cache = $em->getConfiguration()->getMetadataCache();
-        $cacheKey = $this->getCacheKey($className);
+        $item = $cache?->getItem($this->getCacheKey($className));
 
-        if ($cache?->hasItem($cacheKey)) {
-            $item = $cache->getItem($cacheKey);
+        // Check isHit() instead of hasItem(): An entry the cache cannot read (e.g. one written by an incompatible
+        // version of symfony/var-exporter) may exist, but its value would read as null here.
+        if ($item?->isHit()) {
             $data = $item->get();
             if (null === $data) {
                 $this->translatedClasses[$className] = null;
@@ -165,7 +166,6 @@ final class PolyglotListener
 
         // Save if cache driver available
         if ($cache) {
-            $item = $cache->getItem($cacheKey);
             $item->set($meta?->sleep());
             $cache->save($item);
         }
